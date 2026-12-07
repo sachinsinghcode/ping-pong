@@ -1,2 +1,4 @@
-run.log
 node_modules/
+dist/
+run.log
+.env
