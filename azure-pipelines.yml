@@ -1,0 +1,87 @@
+# Azure DevOps Pipeline: Build and deploy Ping Pong (Node.js 26) to Azure Web App
+# Target Azure Subscription: 5d76e31d-afc6-495f-9426-5f9f7377a3f3
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  azureServiceConnection: 'main-sub-sc'
+  azureSubscriptionId: '5d76e31d-afc6-495f-9426-5f9f7377a3f3'
+  webAppName: 'ping-pong'
+  nodeVersion: '26.x'
+  vmImageName: 'ubuntu-latest'
+
+stages:
+  - stage: Build
+    displayName: 'Build and test'
+    jobs:
+      - job: BuildApp
+        displayName: 'Build Node.js 26 app'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: UseNode@1
+            displayName: 'Use Node.js $(nodeVersion)'
+            inputs:
+              version: $(nodeVersion)
+
+          - script: |
+              npm ci
+              npm test
+              npm run build
+            displayName: 'Install dependencies, test, and build'
+
+          - script: |
+              mkdir -p "$(Build.ArtifactStagingDirectory)/deploy"
+              cp -r dist "$(Build.ArtifactStagingDirectory)/deploy/dist"
+              cp package.json package-lock.json "$(Build.ArtifactStagingDirectory)/deploy/"
+            displayName: 'Prepare deployment package files'
+
+          - task: ArchiveFiles@2
+            displayName: 'Create deployment zip'
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/deploy'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Build.ArtifactStagingDirectory)/ping-pong-$(Build.BuildId).zip'
+              replaceExistingArchive: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish deployment artifact'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/ping-pong-$(Build.BuildId).zip'
+              artifact: 'drop'
+              publishLocation: 'pipeline'
+
+  - stage: Deploy
+    displayName: 'Deploy to Azure Web App'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: DeployWebApp
+        displayName: 'Deploy to ping-pong'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download deployment artifact'
+            inputs:
+              buildType: 'current'
+              artifactName: 'drop'
+              targetPath: '$(Pipeline.Workspace)/drop'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure Web App (ping-pong)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              appType: 'webAppLinux'
+              appName: '$(webAppName)'
+              package: '$(Pipeline.Workspace)/drop/ping-pong-$(Build.BuildId).zip'
+              startUpCommand: 'npm start'
