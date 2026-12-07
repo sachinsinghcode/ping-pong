@@ -36,12 +36,12 @@ function updateHud() {
 function drawArena() {
   const { config, paddles, ball, winner, paused } = state;
 
-  ctx.fillStyle = '#060914';
+  ctx.fillStyle = '#f8fbff';
   ctx.fillRect(0, 0, config.width, config.height);
 
   // Center dashed line
   ctx.save();
-  ctx.strokeStyle = '#243159';
+  ctx.strokeStyle = '#bfdbfe';
   ctx.lineWidth = 4;
   ctx.setLineDash([12, 12]);
   ctx.beginPath();
@@ -51,29 +51,29 @@ function drawArena() {
   ctx.restore();
 
   // Paddles
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = '#0284c7';
   ctx.fillRect(paddles.p1.x, paddles.p1.y, config.paddleWidth, config.paddleHeight);
 
-  ctx.fillStyle = '#a78bfa';
+  ctx.fillStyle = '#7c3aed';
   ctx.fillRect(paddles.p2.x, paddles.p2.y, config.paddleWidth, config.paddleHeight);
 
   // Ball
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#0f172a';
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, config.ballRadius, 0, Math.PI * 2);
   ctx.fill();
 
   if (winner !== null || paused) {
-    ctx.fillStyle = 'rgba(6, 9, 20, 0.72)';
+    ctx.fillStyle = 'rgba(248, 251, 255, 0.82)';
     ctx.fillRect(0, 0, config.width, config.height);
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#0f172a';
     ctx.textAlign = 'center';
     ctx.font = 'bold 40px system-ui, sans-serif';
     const title = winner !== null ? `Player ${winner} Wins!` : 'Paused';
     ctx.fillText(title, config.width / 2, config.height / 2 - 14);
 
-    ctx.fillStyle = '#93a4cc';
+    ctx.fillStyle = '#475569';
     ctx.font = '18px system-ui, sans-serif';
     const prompt = winner !== null ? 'Press Space to play again' : 'Press Space to resume';
     ctx.fillText(prompt, config.width / 2, config.height / 2 + 28);
